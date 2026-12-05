@@ -228,3 +228,15 @@ label.lbl { display: block; font-size: 12px; font-weight: 700; color: var(--mute
 .calc button.op { background: var(--b100); color: var(--b600); }
 .calc button.clr { background: #ffe9e6; color: #d33a2c; border-color: transparent; }
 .calc button.eq { grid-column: span 3; background: var(--b600); color: #fff; border-color: transparent; font-size: 17px; }
+
+/* v1.5 floating calculator */
+.calc-fab { position: fixed; right: 27px; bottom: calc(148px + var(--safe-bot)); width: 40px; height: 40px; border-radius: 50%; background: var(--card); color: var(--b600); display: grid; place-items: center; box-shadow: 0 4px 14px rgba(22, 80, 200, .3); border: 1.5px solid var(--b100); z-index: 6; }
+.calc-fab svg { width: 21px; height: 21px; }
+.calc-fab:active { transform: scale(.94); }
+@media (min-width: 760px) { #calcFab { right: calc(50% - 260px + 27px); } }
+.sc-disp { background: var(--b50); border: 1.5px solid var(--line); border-radius: 18px; padding: 10px 16px; margin: 4px 0 10px; text-align: right; min-height: 78px; display: flex; flex-direction: column; justify-content: flex-end; overflow: hidden; }
+.sc-expr { font-size: 22px; font-weight: 700; word-break: break-all; min-height: 28px; }
+.sc-res { font-size: 15px; font-weight: 700; color: var(--b600); min-height: 20px; }
+.calc.sc { grid-template-columns: repeat(4, 1fr); }
+.calc.sc button.eq { grid-column: auto; font-size: 24px; }
+.calc.sc button { height: 52px; }

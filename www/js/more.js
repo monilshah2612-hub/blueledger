@@ -441,7 +441,7 @@
       '<div class="tog"><span>App lock (PIN)</span><button class="badge" data-act="togglePin">' + (s.pin ? 'On – tap to remove' : 'Off – tap to set') + '</button></div>' +
       (App.bio.supported() ? '<div class="tog"><span>Fingerprint / face unlock<small class="muted" style="display:block;font-size:11px;font-weight:400">' + (s.pin ? 'Opens the app faster. Your PIN still works.' : 'Set a PIN first') + '</small></span><button class="badge" data-act="toggleBio">' + (s.bio && s.pin ? 'On – tap to turn off' : 'Off – tap to turn on') + '</button></div>' : '') + '</div>' +
       '<button class="btn danger block" data-act="eraseAll">Erase all data</button>' +
-      '<p class="muted" style="text-align:center;font-size:12px;margin-top:16px">BlueLedger 1.4 · all data stays on your phone</p>';
+      '<p class="muted" style="text-align:center;font-size:12px;margin-top:16px">BlueLedger 1.5 · all data stays on your phone</p>';
     return { title: 'Settings', body: body };
   };
   App.changes.setName = function (el) { App.db.settings.name = el.value.trim(); App.save(); };

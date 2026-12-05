@@ -1,6 +1,6 @@
 {
   "name": "blueledger",
-  "version": "1.4.0",
+  "version": "1.5.0",
   "private": true,
   "description": "BlueLedger - personal budgeting and expense tracker (accounts, envelopes, bills, goals, loans)",
   "scripts": {

@@ -1,5 +1,5 @@
 // Offline support for the web version. Network first, so updates show up as soon as you are online.
-var CACHE = 'blueledger-v1.4';
+var CACHE = 'blueledger-v1.5';
 var FILES = ['./', 'index.html', 'manifest.webmanifest', 'css/styles.css', 'icons/icon-192.png', 'icons/icon-512.png',
   'js/core.js', 'js/views.js', 'js/forms.js', 'js/more.js', 'js/firebase-config.js', 'js/firebase.bundle.js', 'js/sync.js', 'js/boot.js'];
 self.addEventListener('install', function (e) {

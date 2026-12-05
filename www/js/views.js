@@ -78,6 +78,7 @@
       return '<button class="' + (App.ui.tab === i[0] ? 'on' : '') + '" data-act="tab" data-t="' + i[0] + '">' + icon(i[1]) + '<span>' + i[2] + '</span></button>';
     }).join('');
     $('#fab').style.display = (App.ui.tab === 'more') ? 'none' : '';
+    $('#calcFab').style.display = (App.ui.tab === 'more') ? 'none' : '';
   };
 
   App.render = function () {

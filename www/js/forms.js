@@ -108,6 +108,74 @@
       };
     });
   }
+  // ---------- floating calculator ----------
+  var scExpr = '', scDone = false;
+  function scEval(str) {
+    var e = String(str).replace(/,/g, '').replace(/×/g, '*').replace(/÷/g, '/').replace(/−/g, '-');
+    e = e.replace(/(\d+\.?\d*|\.\d+)%/g, '($1/100)');
+    while (/[+\-*\/.(]$/.test(e)) e = e.slice(0, -1);
+    if (!e || !/^[\d.+\-*\/() ]+$/.test(e) || !/\d/.test(e)) return NaN;
+    var open = (e.match(/\(/g) || []).length, close = (e.match(/\)/g) || []).length;
+    for (; close < open; close++) e += ')';
+    try { var v = Function('"use strict";return (' + e + ')')(); return isFinite(v) ? Math.round(v * 1e8) / 1e8 : NaN; } catch (x) { return NaN; }
+  }
+  var scFmt = function (v) { return v.toLocaleString('en-IN', { maximumFractionDigits: 8 }); };
+  App.actions.openCalc = function () {
+    scExpr = ''; scDone = false;
+    var keys = ['AC', '⌫', '%', '÷', '7', '8', '9', '×', '4', '5', '6', '−', '1', '2', '3', '+', '0', '.', '( )', '='];
+    App.openSheet('<div class="sheet-h"><h3>Calculator</h3><button class="ib" data-act="closeSheet">' + icon('close') + '</button></div>' +
+      '<div class="sc-disp"><div class="sc-expr" id="scExpr"></div><div class="sc-res" id="scRes"></div></div>' +
+      '<div class="calc sc">' + keys.map(function (k) {
+        var cls = k === '=' ? 'eq' : ('÷×−+'.indexOf(k) >= 0 ? 'op' : (k === 'AC' ? 'clr' : (k === '%' || k === '⌫' || k === '( )' ? 'op' : '')));
+        return '<button type="button" class="' + cls + '" data-sk="' + k + '">' + k + '</button>';
+      }).join('') + '</div>' +
+      '<div class="btn-row"><button class="btn primary" id="scUse">Use as amount in a new transaction</button></div>', function (el) {
+      var ex = el.querySelector('#scExpr'), rs = el.querySelector('#scRes');
+      var show = function () {
+        ex.textContent = scExpr || '0';
+        var v = scEval(scExpr);
+        var hasOp = /[+\-×÷−*\/%()]/.test(scExpr.replace(/^[-−]/, ''));
+        rs.textContent = (!isNaN(v) && hasOp && !scDone) ? '= ' + scFmt(v) : '';
+      };
+      var press = function (k) {
+        var last = scExpr.slice(-1), isOp = function (c) { return '÷×−+'.indexOf(c) >= 0; };
+        if (k === 'AC') { scExpr = ''; scDone = false; }
+        else if (k === '⌫') { scExpr = scExpr.slice(0, -1); scDone = false; }
+        else if (k === '=') {
+          var v = scEval(scExpr);
+          if (isNaN(v)) { App.toast('Check the numbers'); return; }
+          scExpr = String(v); scDone = true; ex.textContent = scFmt(v); rs.textContent = ''; return;
+        }
+        else if (isOp(k)) {
+          if (!scExpr) { if (k === '−') scExpr = '−'; }
+          else if (isOp(last) && scExpr.length > 1) scExpr = scExpr.slice(0, -1) + k;
+          else if (last !== '(' && last !== '−') scExpr += k;
+          scDone = false;
+        }
+        else if (k === '%') { if (/[\d)]$/.test(scExpr)) scExpr += '%'; scDone = false; }
+        else if (k === '( )') {
+          var o = (scExpr.match(/\(/g) || []).length, c = (scExpr.match(/\)/g) || []).length;
+          if (scExpr && /[\d)%]$/.test(scExpr) && o > c) scExpr += ')';
+          else scExpr += (/[\d)%]$/.test(scExpr) ? '×(' : '(');
+          scDone = false;
+        }
+        else if (k === '.') {
+          if (scDone) { scExpr = ''; scDone = false; }
+          var seg = scExpr.split(/[+\-×÷−()%]/).pop();
+          if (seg.indexOf('.') < 0) scExpr += seg === '' ? '0.' : '.';
+        }
+        else { if (scDone) { scExpr = ''; scDone = false; } scExpr += k; }
+        show();
+      };
+      el.querySelectorAll('[data-sk]').forEach(function (b) { b.onclick = function () { press(b.dataset.sk); }; });
+      el.querySelector('#scUse').onclick = function () {
+        var v = scEval(scExpr);
+        if (isNaN(v) || v <= 0) { App.toast('Work out an amount first'); return; }
+        App.closeSheet(); App.openTx({ amount: String(Math.round(v * 100) / 100) });
+      };
+      show();
+    });
+  };
   function drawTx() {
     var db = App.db, d = cur, isT = d.type === 'transfer';
     var cats = db.categories.filter(function (c) { return c.type === d.type; });
