@@ -499,7 +499,7 @@
       var P = App.bio.plugin();
       if (!P) return Promise.resolve({ ok: false });
       App.bio.busy = true;
-      return P.internalAuthenticate({ androidTitle: 'BlueLedger', reason: reason || 'Unlock BlueLedger', cancelTitle: 'Use PIN', allowDeviceCredential: false, androidBiometryStrength: 0, maxAttempts: 3 })
+      return P.internalAuthenticate({ androidTitle: 'BlueLedger', reason: reason || 'Unlock BlueLedger', cancelTitle: 'Use PIN', allowDeviceCredential: false, androidMaxAttempts: 3, androidConfirmationRequired: false })
         .then(function () { App.bio.busy = false; return { ok: true }; })
         .catch(function (e) { App.bio.busy = false; var c = e && e.code; return { ok: false, cancelled: c === 'userCancel' || c === 'systemCancel' || c === 'appCancel' || c === 'authenticationFailed' }; });
     },
