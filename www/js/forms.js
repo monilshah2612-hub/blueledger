@@ -59,6 +59,55 @@
     var to = g('f-to'); if (to) cur.toAccountId = to;
     var n = g('f-note'); if (n !== undefined) cur.note = n;
   }
+  // ---------- calculator under the amount ----------
+  var calcOpen = true;
+  try { calcOpen = localStorage.getItem('bl.calc') !== '0'; } catch (e) { /* ignore */ }
+  function calcPad() {
+    var keys = ['7', '8', '9', '÷', '4', '5', '6', '×', '1', '2', '3', '−', '.', '0', '⌫', '+'];
+    return '<div class="calc" id="calcPad">' + keys.map(function (k) {
+      var op = '÷×−+'.indexOf(k) >= 0;
+      return '<button type="button" class="' + (op ? 'op' : '') + '" data-ck="' + k + '">' + k + '</button>';
+    }).join('') + '<button type="button" class="clr" data-ck="C">C</button><button type="button" class="eq" data-ck="=">= Total</button></div>';
+  }
+  function bindCalc(el) {
+    var inp = el.querySelector('#f-amt'), hint = el.querySelector('#calcHint'), tog = el.querySelector('#calcTog');
+    if (!inp) return;
+    var cur$ = App.db.settings.currency;
+    var isOp = function (c) { return '+-*/×÷−'.indexOf(c) >= 0; };
+    var upd = function () {
+      var v = inp.value;
+      if (/[+\-*\/×÷−]/.test(v.replace(/^-/, '')) && !isNaN(App.evalAmount(v.replace(/−/g, '-')))) hint.textContent = '= ' + cur$ + App.evalAmount(v.replace(/−/g, '-')).toLocaleString('en-IN', { maximumFractionDigits: 2 });
+      else hint.textContent = '';
+    };
+    inp.addEventListener('input', upd);
+    upd();
+    tog.onclick = function () {
+      calcOpen = !calcOpen;
+      try { localStorage.setItem('bl.calc', calcOpen ? '1' : '0'); } catch (e) { /* ignore */ }
+      readTx(); drawTx();
+    };
+    el.querySelectorAll('[data-ck]').forEach(function (b) {
+      b.onclick = function () {
+        var k = b.dataset.ck, v = inp.value;
+        if (k === 'C') v = '';
+        else if (k === '⌫') v = v.slice(0, -1);
+        else if (k === '=') {
+          var r = App.evalAmount(v.replace(/−/g, '-'));
+          if (isNaN(r)) { App.toast('Check the numbers'); return; }
+          v = String(r);
+        } else if ('÷×−+'.indexOf(k) >= 0) {
+          if (!v) { if (k === '−') v = '-'; }
+          else if (isOp(v.slice(-1))) v = v.slice(0, -1) + k;
+          else v += k;
+        } else if (k === '.') {
+          var seg = v.split(/[+\-*\/×÷−]/).pop();
+          if (seg.indexOf('.') < 0) v += seg === '' ? '0.' : '.';
+        } else v += k;
+        inp.value = v;
+        upd();
+      };
+    });
+  }
   function drawTx() {
     var db = App.db, d = cur, isT = d.type === 'transfer';
     var cats = db.categories.filter(function (c) { return c.type === d.type; });
@@ -66,7 +115,9 @@
       '<div class="seg">' + [['expense', 'Expense', 'exp'], ['income', 'Income', 'inc'], ['transfer', 'Transfer', '']].map(function (s) {
         return '<button class="' + s[2] + ' ' + (d.type === s[0] ? 'on' : '') + '" data-act="txType" data-v="' + s[0] + '">' + s[1] + '</button>';
       }).join('') + '</div>' +
-      '<div class="amt-box"><span>' + esc(db.settings.currency) + '</span><input id="f-amt" inputmode="decimal" placeholder="0.00" value="' + esc(d.amount) + '" autocomplete="off"></div>' +
+      '<div class="amt-box"><span>' + esc(db.settings.currency) + '</span><input id="f-amt" inputmode="' + (calcOpen ? 'none' : 'decimal') + '" placeholder="0.00" value="' + esc(d.amount) + '" autocomplete="off"><button type="button" class="calc-tog' + (calcOpen ? ' on' : '') + '" id="calcTog" aria-label="Calculator">' + icon('calc') + '</button></div>' +
+      '<div class="calc-hint" id="calcHint"></div>' +
+      (calcOpen ? calcPad() : '') +
       '<div class="two"><div><label class="lbl">Date</label><input class="inp" type="date" id="f-date" value="' + d.date + '"></div>' +
       '<div><label class="lbl">' + (isT ? 'From' : 'Account') + '</label><select class="inp" id="f-acc">' + accOptions(d.accountId) + '</select></div></div>';
     if (isT) {
@@ -87,6 +138,7 @@
       '<input type="file" id="f-photo" class="hidden" accept="image/*" multiple data-change="photoPicked">' +
       '<div class="btn-row">' + (d.id ? '<button class="btn danger" data-act="delTx" style="flex:none;padding:14px 18px">' + icon('trash') + '</button>' : '') + '<button class="btn primary" data-act="saveTx">Save</button></div>';
     App.openSheet(h, function (el) {
+      bindCalc(el);
       App.$$('img[data-photo]', el).forEach(function (im) {
         App.photos.get(im.dataset.photo).then(function (src) { if (src) im.src = src; else im.parentNode.classList.add('gone'); });
       });

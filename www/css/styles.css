@@ -216,3 +216,15 @@ label.lbl { display: block; font-size: 12px; font-weight: 700; color: var(--mute
   #sheetRoot .sheet { left: calc(50% - 260px); right: auto; width: 520px; }
   #sheetRoot .sheet, .page-b, .wz-body, #screen { scrollbar-width: thin; }
 }
+
+/* v1.4 calculator */
+.calc-tog { width: 40px; height: 40px; border-radius: 12px; background: var(--b100); color: var(--b600); display: grid; place-items: center; flex: none; }
+.calc-tog.on { background: var(--b600); color: #fff; }
+.calc-tog .svg { width: 22px; height: 22px; }
+.calc-hint { min-height: 20px; text-align: right; font-size: 13px; font-weight: 700; color: var(--b600); padding: 2px 8px 6px; }
+.calc { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin: 0 0 6px; }
+.calc button { height: 46px; border-radius: 14px; background: var(--b50); border: 1px solid var(--line); font-size: 21px; font-weight: 700; color: var(--text); }
+.calc button:active { background: var(--b100); }
+.calc button.op { background: var(--b100); color: var(--b600); }
+.calc button.clr { background: #ffe9e6; color: #d33a2c; border-color: transparent; }
+.calc button.eq { grid-column: span 3; background: var(--b600); color: #fff; border-color: transparent; font-size: 17px; }

@@ -438,9 +438,10 @@
     var body = '<div class="card"><label class="lbl" style="margin-top:0">Your name</label><input class="inp" data-change="setName" value="' + esc(s.name) + '" maxlength="30">' +
       '<label class="lbl">Currency symbol</label><select class="inp" data-change="setCur">' + ['₹', '$', '€', '£', '¥', 'AED ', 'Rs '].map(function (c) { return '<option value="' + c + '"' + (s.currency === c ? ' selected' : '') + '>' + c.trim() + '</option>'; }).join('') + '</select></div>' +
       '<div class="card"><div class="tog"><span>Bill reminders</span><input type="checkbox" data-change="setRem"' + (s.reminders ? ' checked' : '') + '></div>' +
-      '<div class="tog"><span>App lock (PIN)</span><button class="badge" data-act="togglePin">' + (s.pin ? 'On – tap to remove' : 'Off – tap to set') + '</button></div></div>' +
+      '<div class="tog"><span>App lock (PIN)</span><button class="badge" data-act="togglePin">' + (s.pin ? 'On – tap to remove' : 'Off – tap to set') + '</button></div>' +
+      (App.bio.supported() ? '<div class="tog"><span>Fingerprint / face unlock<small class="muted" style="display:block;font-size:11px;font-weight:400">' + (s.pin ? 'Opens the app faster. Your PIN still works.' : 'Set a PIN first') + '</small></span><button class="badge" data-act="toggleBio">' + (s.bio && s.pin ? 'On – tap to turn off' : 'Off – tap to turn on') + '</button></div>' : '') + '</div>' +
       '<button class="btn danger block" data-act="eraseAll">Erase all data</button>' +
-      '<p class="muted" style="text-align:center;font-size:12px;margin-top:16px">BlueLedger 1.3 · all data stays on your phone</p>';
+      '<p class="muted" style="text-align:center;font-size:12px;margin-top:16px">BlueLedger 1.4 · all data stays on your phone</p>';
     return { title: 'Settings', body: body };
   };
   App.changes.setName = function (el) { App.db.settings.name = el.value.trim(); App.save(); };
@@ -451,7 +452,7 @@
     if (s.pin) {
       App.pinPad('Enter PIN to remove', function (pin) {
         if (hashPin(pin) !== s.pin) return false;
-        s.pin = null; App.save(); App.hideLock(); App.renderPage(); App.toast('App lock removed'); return true;
+        s.pin = null; s.bio = false; App.save(); App.hideLock(); App.renderPage(); App.toast('App lock removed'); return true;
       }, true);
     } else {
       App.pinPad('Choose a 4-digit PIN', function (pin1) {
@@ -463,6 +464,18 @@
       }, true);
     }
   };
+  App.actions.toggleBio = function () {
+    var s = App.db.settings;
+    if (s.bio && s.pin) { s.bio = false; App.save(); App.renderPage(); App.toast('Fingerprint unlock off'); return; }
+    if (!s.pin) { App.toast('Set an app lock PIN first'); return; }
+    App.bio.check().then(function (r) {
+      if (!r.ok) { App.toast(r.msg); return; }
+      App.bio.ask('Confirm to turn on fingerprint unlock').then(function (res) {
+        if (res.ok) { s.bio = true; App.save(); App.renderPage(); App.toast('Fingerprint unlock on'); }
+        else if (!res.cancelled) App.toast('Could not confirm. Try again.');
+      });
+    });
+  };
   App.actions.eraseAll = function () {
     var synced = App.sync && App.sync.isOn();
     App.confirmSheet('Erase everything?', 'All accounts, transactions, budgets and settings on this device will be deleted. Back up first if unsure.' + (synced ? ' Sync will be switched off here, so your other devices and your cloud copy are not touched.' : ''), 'Erase all', function () {
@@ -471,18 +484,46 @@
     });
   };
 
+  // Fingerprint / face unlock (Android app only). The PIN always stays available as the fallback.
+  App.bio = {
+    plugin: function () { return App.cap('BiometricAuthNative'); },
+    supported: function () { return !!App.bio.plugin(); },
+    check: function () {
+      var P = App.bio.plugin();
+      if (!P) return Promise.resolve({ ok: false, msg: 'Fingerprint unlock works only in the phone app' });
+      return P.checkBiometry().then(function (r) {
+        return r && r.isAvailable ? { ok: true } : { ok: false, msg: 'Add a fingerprint or face in your phone Settings first' };
+      }).catch(function () { return { ok: false, msg: 'Fingerprint unlock is not available on this phone' }; });
+    },
+    ask: function (reason) {
+      var P = App.bio.plugin();
+      if (!P) return Promise.resolve({ ok: false });
+      App.bio.busy = true;
+      return P.internalAuthenticate({ androidTitle: 'BlueLedger', reason: reason || 'Unlock BlueLedger', cancelTitle: 'Use PIN', allowDeviceCredential: false, androidBiometryStrength: 0, maxAttempts: 3 })
+        .then(function () { App.bio.busy = false; return { ok: true }; })
+        .catch(function (e) { App.bio.busy = false; var c = e && e.code; return { ok: false, cancelled: c === 'userCancel' || c === 'systemCancel' || c === 'appCancel' || c === 'authenticationFailed' }; });
+    },
+    // tries fingerprint on the lock screen; on success the lock closes
+    unlock: function () {
+      if (App.bio.busy) return;
+      App.bio.ask('Unlock BlueLedger').then(function (r) { if (r.ok) App.hideLock(); });
+    }
+  };
+
   // PIN pad: cb(pin) returns true (done), false (wrong → shake/clear) or 'keep' (leave pad open for next prompt)
-  App.pinPad = function (title, cb, cancellable) {
+  App.pinPad = function (title, cb, cancellable, bioBtn) {
     var el = $('#lock'), pin = '';
     el.classList.remove('hidden');
     var draw = function (msg) {
       el.innerHTML = '<div><div style="font-size:42px">🔒</div><h2 style="margin:8px 0 0">' + esc(title) + '</h2><div class="pin-dots">' + [0, 1, 2, 3].map(function (i) { return '<i class="' + (i < pin.length ? 'on' : '') + '"></i>'; }).join('') + '</div><div style="height:22px;opacity:.9">' + (msg || '') + '</div><div class="keypad">' +
         [1, 2, 3, 4, 5, 6, 7, 8, 9, '', 0, '⌫'].map(function (k) { return k === '' ? '<span></span>' : '<button data-k="' + k + '">' + k + '</button>'; }).join('') + '</div>' +
+        (bioBtn ? '<p><button data-k="bio" style="margin-top:18px;color:#fff;font-weight:700;background:rgba(255,255,255,.18);padding:10px 20px;border-radius:24px">👆 Use fingerprint</button></p>' : '') +
         (cancellable ? '<p><button data-k="x" style="margin-top:18px;color:#cfe0ff;font-weight:700">Cancel</button></p>' : '') + '</div>';
       $$('button', el).forEach(function (b) {
         b.onclick = function () {
           var k = b.dataset.k;
           if (k === 'x') { App.hideLock(); return; }
+          if (k === 'bio') { App.bio.unlock(); return; }
           if (k === '⌫') pin = pin.slice(0, -1); else if (pin.length < 4) pin += k;
           if (pin.length === 4) {
             var res = cb(pin);
@@ -499,7 +540,10 @@
   App.lockIfNeeded = function () {
     var s = App.db.settings;
     if (!s.pin || !s.onboarded) return;
-    App.pinPad('Enter PIN', function (pin) { if (hashPin(pin) !== s.pin) return false; App.hideLock(); return true; }, false);
+    if (!$('#lock').classList.contains('hidden')) return;
+    var useBio = !!(s.bio && App.bio.supported());
+    App.pinPad('Enter PIN', function (pin) { if (hashPin(pin) !== s.pin) return false; App.hideLock(); return true; }, false, useBio);
+    if (useBio) setTimeout(App.bio.unlock, 250);
   };
 
   // ---------- SETUP WIZARD ----------
