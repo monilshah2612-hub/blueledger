@@ -1,6 +1,6 @@
 {
   "name": "blueledger",
-  "version": "1.0.0",
+  "version": "1.4.0",
   "private": true,
   "description": "BlueLedger - personal budgeting and expense tracker (accounts, envelopes, bills, goals, loans)",
   "scripts": {
@@ -9,6 +9,7 @@
     "preview": "node tools/make-preview.js"
   },
   "dependencies": {
+    "@aparajita/capacitor-biometric-auth": "^9.1.2",
     "@capacitor/android": "^6.1.2",
     "@capacitor/app": "^6.0.1",
     "@capacitor/core": "^6.1.2",

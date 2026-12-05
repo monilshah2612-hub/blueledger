@@ -17,7 +17,8 @@ A blue, offline-first budgeting and expense tracker for Android. Built with plai
 - **Loans**: money lent and borrowed with repayments, optionally recorded in an account
 - **Backups**: automatic file backups (daily/weekly/monthly, last 10 kept), one-tap manual backup, share to Google Drive/WhatsApp, restore from file, CSV export, backup reminders
 - **Web app + sync**: the same app runs in any browser (installable, works offline) and can sync with the phone app through your own free Firebase project. Setup: `FIREBASE-SETUP.md`
-- **App lock** with a 4-digit PIN, dark mode, undo on delete, arithmetic in amount fields (e.g. `350+150`)
+- **Calculator keypad** under the amount when adding a transaction (+ − × ÷, total, live result; tap the calculator icon to hide it)
+- **App lock** with a 4-digit PIN and optional **fingerprint / face unlock** (phone app), dark mode, undo on delete, arithmetic in amount fields (e.g. `350+150`)
 
 ## Try it in a browser (no build needed)
 
